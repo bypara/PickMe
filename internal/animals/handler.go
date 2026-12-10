@@ -33,11 +33,18 @@ func New(db *pgxpool.Pool, logger *slog.Logger) *Handler {
 
 // RegisterRoutes открывает каталог для гостей и проверяет сессию перед добавлением.
 func (h *Handler) RegisterRoutes(mux *http.ServeMux, accounts *auth.Handler) {
-	mux.HandleFunc("GET /api/animals", h.list)
-	mux.HandleFunc("GET /api/animals/{id}", h.get)
-	mux.HandleFunc("GET /api/animals/{id}/photo", h.getPhoto)
-	mux.Handle("POST /api/animals", accounts.WithSession(auth.RequireUser(http.HandlerFunc(h.create))))
+    mux.HandleFunc("GET /api/animals", h.list)
+    mux.HandleFunc("GET /api/animals/{id}", h.get)
+    mux.HandleFunc("GET /api/animals/{id}/photo", h.getPhoto)
+    mux.Handle("POST /api/animals", accounts.WithSession(auth.RequireUser(http.HandlerFunc(h.create))))
+    mux.Handle("GET /api/animals/{id}/medical-book",
+        accounts.WithSession(auth.RequireUser(http.HandlerFunc(h.getMedicalBook))))
+    mux.Handle("PUT /api/animals/{id}/medical-book/profile",
+        accounts.WithSession(auth.RequireUser(http.HandlerFunc(h.putMedicalProfile))))
+    mux.Handle("POST /api/animals/{id}/medical-book/records",
+        accounts.WithSession(auth.RequireUser(http.HandlerFunc(h.createMedicalRecord))))
 }
+
 
 func (h *Handler) internalError(w http.ResponseWriter, operation string, err error) {
 	h.logger.Error("animal request failed", "operation", operation, "error", err)
