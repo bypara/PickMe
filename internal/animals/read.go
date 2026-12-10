@@ -39,23 +39,35 @@ func (h *Handler) list(w http.ResponseWriter, r *http.Request) {
 }
 
 func (h *Handler) get(w http.ResponseWriter, r *http.Request) {
-	id, ok := readAnimalID(r)
-	if !ok {
-		animalNotFound(w)
-		return
-	}
+    id, ok := readAnimalID(r)
+    if !ok {
+        animalNotFound(w)
+        return
+    }
 
-	item, err := scanAnimal(h.db.QueryRow(r.Context(), `SELECT `+animalColumns+`
-		FROM animals a WHERE a.id = $1`, id))
-	if errors.Is(err, pgx.ErrNoRows) {
-		animalNotFound(w)
-		return
-	}
-	if err != nil {
-		h.internalError(w, "get", err)
-		return
-	}
-	httpapi.WriteJSON(w, http.StatusOK, item)
+    item, err := scanAnimal(h.db.QueryRow(r.Context(), `SELECT `+animalColumns+`
+        FROM animals a WHERE a.id = $1`, id))
+    if errors.Is(err, pgx.ErrNoRows) {
+        animalNotFound(w)
+        return
+    }
+    if err != nil {
+        h.internalError(w, "get", err)
+        return
+    }
+    var hasMedicalBook bool
+    err = h.db.QueryRow(r.Context(), `
+        SELECT EXISTS (SELECT 1 FROM animal_medical_profiles WHERE animal_id = $1)
+            OR EXISTS (SELECT 1 FROM animal_medical_records WHERE animal_id = $1)`, id,
+    ).Scan(&hasMedicalBook)
+    if err != nil {
+        h.internalError(w, "check medical book", err)
+        return
+    }
+    httpapi.WriteJSON(w, http.StatusOK, struct {
+        animal
+        HasMedicalBook bool `json:"has_medical_book"`
+    }{animal: item, HasMedicalBook: hasMedicalBook})
 }
 
 func (h *Handler) getPhoto(w http.ResponseWriter, r *http.Request) {
