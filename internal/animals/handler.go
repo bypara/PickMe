@@ -40,6 +40,12 @@ func (h *Handler) RegisterRoutes(mux *http.ServeMux, accounts *auth.Handler) {
 	mux.Handle("GET /api/animals/{id}/medical-book", accounts.Protected(h.getMedicalBook))
 	mux.Handle("PUT /api/animals/{id}/medical-book/profile", accounts.Protected(h.putMedicalProfile))
 	mux.Handle("POST /api/animals/{id}/medical-book/records", accounts.Protected(h.createMedicalRecord))
+
+	mux.Handle("GET /api/animals/{id}/care-tasks", accounts.Protected(h.listCareTasks))
+	mux.Handle("POST /api/animals/{id}/care-tasks", accounts.Protected(h.createCareTask))
+	mux.Handle("DELETE /api/care-tasks/{id}", accounts.Protected(h.deleteCareTask))
+	mux.Handle("PUT /api/care-tasks/{id}/completion", accounts.Protected(h.changeCompletion))
+	mux.Handle("DELETE /api/care-tasks/{id}/completion", accounts.Protected(h.changeCompletion))
 }
 
 func (h *Handler) internalError(w http.ResponseWriter, operation string, err error) {
