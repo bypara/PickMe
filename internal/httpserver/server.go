@@ -9,6 +9,7 @@ import (
 	"github.com/bypara/PickMe/internal/animals"
 	"github.com/bypara/PickMe/internal/auth"
 	"github.com/bypara/PickMe/internal/httpapi"
+	"github.com/bypara/PickMe/internal/shifts"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -19,6 +20,7 @@ func New(db *pgxpool.Pool, logger *slog.Logger, cookieSecure bool) http.Handler 
 	accounts.RegisterRoutes(mux)
 	catalog := animals.New(db, logger)
 	catalog.RegisterRoutes(mux, accounts)
+	shifts.RegisterRoutes(mux, accounts, db, logger)
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, r *http.Request) {
 		// Проверяем доступность БД с коротким таймаутом, чтобы Compose быстро увидел сбой.
 		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
