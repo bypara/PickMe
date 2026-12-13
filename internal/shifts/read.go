@@ -61,6 +61,16 @@ func (h *handler) list(w http.ResponseWriter, r *http.Request) {
 		h.databaseError(w, err)
 		return
 	}
+	for i := range items {
+		item := &items[i]
+		item.PlannedStart = item.PlannedStart.In(loc)
+		item.PlannedEnd = item.PlannedEnd.In(loc)
+		for _, stamp := range []*time.Time{item.CheckedInAt, item.CheckedOutAt, item.CancelledAt} {
+			if stamp != nil {
+				*stamp = stamp.In(loc)
+			}
+		}
+	}
 	httpapi.WriteJSON(w, http.StatusOK, items)
 }
 

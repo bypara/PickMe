@@ -58,6 +58,8 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 	case err != nil:
 		h.databaseError(w, err)
 	default:
+		item.PlannedStart = item.PlannedStart.In(start.Location())
+		item.PlannedEnd = item.PlannedEnd.In(end.Location())
 		httpapi.WriteJSON(w, http.StatusCreated, item)
 	}
 }

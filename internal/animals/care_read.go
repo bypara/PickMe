@@ -62,6 +62,9 @@ func (h *Handler) listCareTasks(w http.ResponseWriter, r *http.Request) {
 			h.internalError(w, "scan care task", err)
 			return
 		}
+		if task.CompletedAt != nil {
+			*task.CompletedAt = task.CompletedAt.In(loc)
+		}
 		tasks = append(tasks, task)
 	}
 	if err := rows.Err(); err != nil {

@@ -129,7 +129,7 @@ func TestVolunteerAPI(t *testing.T) {
 			Owner string `json:"completed_by"`
 		}
 	}
-	if err := json.Unmarshal([]byte(body), &list); err != nil || len(list.Tasks) != 1 {
+	if err := json.Unmarshal([]byte(body), &list); err != nil || len(list.Tasks) != 1 || !strings.Contains(body, "+14:00") {
 		t.Fatal(body)
 	}
 	owner, other := first, second
@@ -184,7 +184,8 @@ func TestVolunteerAPI(t *testing.T) {
 	date := start.In(loc).Format(time.DateOnly)
 	dayPath := shifts + "?from=" + date + "&to=" + date
 	marker := `"id":"` + id + `"`
-	if !strings.Contains(check(first, "GET", dayPath, "", 200), marker) {
+	dayBody := check(first, "GET", dayPath, "", 200)
+	if !strings.Contains(dayBody, marker) || !strings.Contains(dayBody, start.In(loc).Format(time.RFC3339)) {
 		t.Fatal("shift missing on the local calendar date")
 	}
 	if w := request(first, "GET", dayPath, "", "Pacific/Honolulu"); w.Code != 200 || strings.Contains(w.Body.String(), marker) {
