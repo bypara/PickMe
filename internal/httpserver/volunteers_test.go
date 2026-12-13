@@ -163,6 +163,7 @@ func TestVolunteerAPI(t *testing.T) {
 	check(first, "GET", shifts+"?from=2026-02-30", "", 422)
 	check(first, "POST", shifts, `{"user_id":"1"}`, 400)
 	check(first, "POST", shifts, `{"planned_start":"2020-01-01T12:00:00Z","planned_end":"2020-01-01T14:00:00Z"}`, 422)
+	check(first, "POST", shifts, `{"planned_start":"2099-01-01T10:00:00+24:00","planned_end":"2099-01-01T15:00:00Z"}`, 422)
 	start := time.Now().UTC().Add(48 * time.Hour).Truncate(time.Hour)
 	booking := func(at time.Time) string {
 		return fmt.Sprintf(`{"planned_start":"%s","planned_end":"%s"}`, at.Format(time.RFC3339), at.Add(time.Hour).Format(time.RFC3339))
