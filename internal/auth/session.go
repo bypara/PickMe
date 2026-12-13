@@ -129,6 +129,11 @@ func (h *Handler) WithSession(next http.Handler) http.Handler {
 	})
 }
 
+// Protected подключает проверку сессии и допускает только вошедших пользователей.
+func (h *Handler) Protected(next http.HandlerFunc) http.Handler {
+	return h.WithSession(RequireUser(next))
+}
+
 // RequireUser пропускает только запросы с действующей сессией. Подключайте его внутри WithSession.
 func RequireUser(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
