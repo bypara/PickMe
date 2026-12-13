@@ -14,9 +14,9 @@ CREATE TABLE care_completions (
     id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     task_id bigint NOT NULL REFERENCES care_tasks(id) ON DELETE CASCADE,
     user_id bigint NOT NULL REFERENCES users(id),
-    completed_at timestamptz NOT NULL DEFAULT statement_timestamp(),
-    -- Даже при смене часового пояса подключения день определяется по времени приюта.
-    completed_on date GENERATED ALWAYS AS ((completed_at AT TIME ZONE 'Europe/Saratov')::date) STORED,
+    completed_at timestamptz NOT NULL,
+    -- Календарная дата у волонтёра может отличаться от даты в UTC.
+    completed_on date NOT NULL,
     UNIQUE (task_id, completed_on)
 );
 

@@ -7,7 +7,23 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"time"
+	// В минимальном образе приложения нет системной базы часовых поясов.
+	_ "time/tzdata"
 )
+
+// UserLocation проверяет переданное браузером имя часового пояса IANA.
+func UserLocation(w http.ResponseWriter, r *http.Request) (*time.Location, bool) {
+	name := r.Header.Get("X-Time-Zone")
+	if name != "" && name != "Local" && len(name) <= 128 {
+		loc, err := time.LoadLocation(name)
+		if err == nil {
+			return loc, true
+		}
+	}
+	WriteError(w, http.StatusBadRequest, "invalid_time_zone", "Передайте часовой пояс пользователя в X-Time-Zone, например Europe/Moscow.")
+	return nil, false
+}
 
 // PathID принимает положительный идентификатор без знака и ведущих нулей.
 func PathID(r *http.Request) (int64, bool) {

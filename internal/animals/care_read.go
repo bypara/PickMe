@@ -25,20 +25,22 @@ func (h *Handler) listCareTasks(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	var day string
-	err := h.db.QueryRow(r.Context(), `
-        SELECT to_char(now() AT TIME ZONE 'Europe/Saratov', 'YYYY-MM-DD')
-        FROM animals WHERE id = $1`, id).Scan(&day)
+	loc, ok := httpapi.UserLocation(w, r)
+	if !ok {
+		return
+	}
+	day := time.Now().In(loc).Format(time.DateOnly)
+	err := h.db.QueryRow(r.Context(), "SELECT id FROM animals WHERE id = $1", id).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		animalNotFound(w)
 		return
 	}
 	if err != nil {
-		h.internalError(w, "read care day", err)
+		h.internalError(w, "check care animal", err)
 		return
 	}
 
-	// Берём отметки только за день из ответа, даже если между запросами наступила полночь.
+	// За предыдущие дни отметки остаются в БД, в ответ попадает только текущая дата.
 	rows, err := h.db.Query(r.Context(), `
         SELECT t.id, t.title, t.created_by, c.user_id, u.full_name, c.completed_at
         FROM care_tasks t

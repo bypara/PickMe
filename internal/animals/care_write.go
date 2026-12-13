@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"time"
 	"unicode/utf8"
 
 	"github.com/bypara/PickMe/internal/auth"
@@ -77,6 +78,13 @@ func (h *Handler) changeCompletion(w http.ResponseWriter, r *http.Request) {
 		careTaskNotFound(w)
 		return
 	}
+	loc, ok := httpapi.UserLocation(w, r)
+	if !ok {
+		return
+	}
+	// Берём дату и время из одного момента, чтобы отметка попала в правильный день на границе суток.
+	now := time.Now()
+	day := now.In(loc).Format(time.DateOnly)
 	ctx := r.Context()
 	userID, _ := auth.CurrentUser(r)
 	err := pgx.BeginFunc(ctx, h.db, func(tx pgx.Tx) error {
@@ -87,19 +95,18 @@ func (h *Handler) changeCompletion(w http.ResponseWriter, r *http.Request) {
 			return err
 		}
 
-		// now() в PostgreSQL одинаков для всех запросов этой транзакции.
 		var owner int64
 		err := tx.QueryRow(ctx, `
             SELECT user_id FROM care_completions
-            WHERE task_id = $1 AND completed_on = (now() AT TIME ZONE 'Europe/Saratov')::date`,
-			taskID).Scan(&owner)
+            WHERE task_id = $1 AND completed_on = $2::text::date`,
+			taskID, day).Scan(&owner)
 		if errors.Is(err, pgx.ErrNoRows) {
 			if r.Method == http.MethodDelete {
 				return nil
 			}
 			_, err = tx.Exec(ctx, `
-                INSERT INTO care_completions (task_id, user_id, completed_at)
-                VALUES ($1, $2, now())`, taskID, userID)
+                INSERT INTO care_completions (task_id, user_id, completed_at, completed_on)
+                VALUES ($1, $2, $3, $4::text::date)`, taskID, userID, now, day)
 			return err
 		}
 		if err != nil {
@@ -113,7 +120,7 @@ func (h *Handler) changeCompletion(w http.ResponseWriter, r *http.Request) {
 		}
 		_, err = tx.Exec(ctx, `
             DELETE FROM care_completions
-            WHERE task_id = $1 AND completed_on = (now() AT TIME ZONE 'Europe/Saratov')::date`, taskID)
+            WHERE task_id = $1 AND completed_on = $2::text::date`, taskID, day)
 		return err
 	})
 	switch {
