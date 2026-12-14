@@ -78,7 +78,7 @@ func distribute(ctx context.Context, tx pgx.Tx) error {
 			continue
 		}
 		if shift == 0 && (item.Status == "approved" || item.Status == "ready") {
-			if _, err := tx.Exec(ctx, "UPDATE animals SET status = 'available' WHERE id = $1 AND status = 'reserved'", item.AnimalID); err != nil {
+			if err := item.release(ctx, tx); err != nil {
 				return err
 			}
 		}

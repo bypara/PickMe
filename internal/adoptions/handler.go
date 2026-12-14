@@ -24,6 +24,12 @@ func RegisterRoutes(mux *http.ServeMux, accounts *auth.Handler, db *pgxpool.Pool
 	mux.Handle("GET /api/me/adoption-requests", accounts.Protected(h.mine))
 	mux.Handle("GET /api/volunteer/adoption-requests", accounts.Volunteer(h.inbox))
 	mux.Handle("GET /api/adoption-requests/{id}", accounts.Protected(h.get))
+	for _, action := range []string{"cancel", "reschedule"} {
+		mux.Handle("POST /api/adoption-requests/{id}/"+action, accounts.Protected(h.change(action)))
+	}
+	for _, action := range []string{"claim", "approve", "reject", "ready", "adopted", "not-adopted"} {
+		mux.Handle("POST /api/adoption-requests/{id}/"+action, accounts.Volunteer(h.change(action)))
+	}
 }
 
 var (
