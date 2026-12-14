@@ -3,8 +3,10 @@ package shifts
 import (
 	"net/http"
 
+	"github.com/bypara/PickMe/internal/adoptions"
 	"github.com/bypara/PickMe/internal/auth"
 	"github.com/bypara/PickMe/internal/httpapi"
+	"github.com/jackc/pgx/v5"
 )
 
 func (h *handler) checkIn(w http.ResponseWriter, r *http.Request) {
@@ -39,12 +41,17 @@ func (h *handler) change(w http.ResponseWriter, r *http.Request, query, message 
 		return
 	}
 	userID, _ := auth.CurrentUser(r)
-	result, err := h.db.Exec(r.Context(), query, id, userID)
+	var changed bool
+	err := adoptions.WithSchedule(r.Context(), h.db, func(tx pgx.Tx) error {
+		result, err := tx.Exec(r.Context(), query, id, userID)
+		changed = result.RowsAffected() == 1
+		return err
+	})
 	if err != nil {
 		h.databaseError(w, err)
 		return
 	}
-	if result.RowsAffected() == 1 {
+	if changed {
 		w.WriteHeader(http.StatusNoContent)
 		return
 	}

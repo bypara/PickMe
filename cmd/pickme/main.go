@@ -11,6 +11,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/bypara/PickMe/internal/adoptions"
 	"github.com/bypara/PickMe/internal/config"
 	"github.com/bypara/PickMe/internal/httpserver"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -53,6 +54,10 @@ func run(ctx context.Context, logger *slog.Logger) error {
 	if err != nil {
 		return fmt.Errorf("connect to database: %w", err)
 	}
+
+	workerCtx, stopWorker := context.WithCancel(ctx)
+	defer stopWorker()
+	go adoptions.Run(workerCtx, db, logger)
 
 	server := &http.Server{
 		Addr:              cfg.HTTPAddr,

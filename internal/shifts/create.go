@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/bypara/PickMe/internal/adoptions"
 	"github.com/bypara/PickMe/internal/auth"
 	"github.com/bypara/PickMe/internal/httpapi"
 	"github.com/jackc/pgx/v5"
@@ -52,23 +53,23 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	userID, _ := auth.CurrentUser(r)
-	// Две одновременные вставки в GiST могут взаимно ждать проверки пересечений.
-	// Блокируем запись одного волонтёра до вставки, остальные записываются параллельно.
-	rows, err := h.db.Query(r.Context(), `
-        WITH volunteer AS (
-            SELECT id, full_name FROM users WHERE id = $1 FOR NO KEY UPDATE
-        ), booking AS (
-            INSERT INTO volunteer_shifts (user_id, planned_start, planned_end)
-            SELECT id, $2::timestamptz, $3 FROM volunteer WHERE $2::timestamptz > now()
-            RETURNING *
-        )
-        SELECT `+shiftColumns+`
-        FROM booking s JOIN volunteer u ON u.id = s.user_id`, userID, start, end)
-	if err != nil {
-		h.databaseError(w, err)
-		return
-	}
-	item, err := pgx.CollectExactlyOneRow(rows, pgx.RowToStructByPos[shift])
+	var item shift
+	ctx := r.Context()
+	err := adoptions.WithSchedule(ctx, h.db, func(tx pgx.Tx) error {
+		rows, err := tx.Query(ctx, `
+            WITH booking AS (
+                INSERT INTO volunteer_shifts (user_id, planned_start, planned_end)
+                SELECT $1, $2::timestamptz, $3 WHERE $2::timestamptz > now()
+                RETURNING *
+            )
+            SELECT `+shiftColumns+`
+            FROM booking s JOIN users u ON u.id = s.user_id`, userID, start, end)
+		if err != nil {
+			return err
+		}
+		item, err = pgx.CollectExactlyOneRow(rows, pgx.RowToStructByPos[shift])
+		return err
+	})
 	switch {
 	case errors.Is(err, pgx.ErrNoRows):
 		httpapi.WriteFieldErrors(w, map[string]string{"planned_start": "Выберите время начала в будущем."})
