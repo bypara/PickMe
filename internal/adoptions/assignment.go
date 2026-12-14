@@ -59,7 +59,13 @@ func distribute(ctx context.Context, tx pgx.Tx) error {
 	rows, err := tx.Query(ctx, `
         SELECT r.id, r.animal_id, r.applicant_id, r.visit_at, r.status
         FROM adoption_requests r LEFT JOIN volunteer_shifts s ON s.id = r.shift_id
-        WHERE (r.status = 'pending' AND r.visit_at > now())
+        WHERE (r.status = 'pending' AND r.visit_at > now() AND EXISTS (
+            SELECT 1 FROM volunteer_shifts slot
+            WHERE slot.planned_start <= r.visit_at AND r.visit_at < slot.planned_end
+              AND slot.cancelled_at IS NULL AND slot.checked_out_at IS NULL
+              AND (slot.planned_start > now() OR slot.checked_in_at IS NOT NULL)
+              AND slot.user_id <> r.applicant_id
+        ))
            OR (r.status IN ('assigned','approved','ready') AND `+lostShift+`)
         ORDER BY r.visit_at, r.id`)
 	if err != nil {

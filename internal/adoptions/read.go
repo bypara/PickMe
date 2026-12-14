@@ -24,7 +24,8 @@ type summary struct {
 }
 
 const columns = `r.id, a.id, a.name, a.status, r.visit_at, r.status, v.full_name, r.reason,
-    (r.status IN ('pending','assigned') AND r.visit_at <= now())`
+    ((r.status = 'pending' AND r.visit_at <= now() + interval '1 hour')
+        OR (r.status = 'assigned' AND r.visit_at <= now()))`
 const joins = `
     FROM adoption_requests r JOIN animals a ON a.id = r.animal_id
     LEFT JOIN volunteer_shifts s ON s.id = r.shift_id
