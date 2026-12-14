@@ -7,7 +7,9 @@ import (
 	"io"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
+	"unicode/utf8"
 	// В минимальном образе приложения нет системной базы часовых поясов.
 	_ "time/tzdata"
 )
@@ -30,6 +32,15 @@ func PathID(r *http.Request) (int64, bool) {
 	value := r.PathValue("id")
 	id, err := strconv.ParseInt(value, 10, 64)
 	return id, err == nil && id > 0 && value == strconv.FormatInt(id, 10)
+}
+
+// Answer проверяет обязательное текстовое поле анкеты.
+func Answer(fields map[string]string, name, value string) string {
+	value = strings.TrimSpace(value)
+	if value == "" || utf8.RuneCountInString(value) > 1000 || strings.ContainsRune(value, 0) {
+		fields[name] = "Введите ответ длиной от 1 до 1000 символов."
+	}
+	return value
 }
 
 // ReadJSON читает один объект до 16 КиБ и отклоняет неизвестные поля.
