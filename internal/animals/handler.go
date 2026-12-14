@@ -20,6 +20,7 @@ type Handler struct {
 type animal struct {
 	ID            int64     `json:"id,string"`
 	Name          string    `json:"name"`
+	Status        string    `json:"status"`
 	FoundLocation string    `json:"found_location"`
 	Breed         string    `json:"breed"`
 	CreatedAt     time.Time `json:"created_at"`

@@ -79,7 +79,12 @@ func (h *handler) profile(w http.ResponseWriter, r *http.Request) {
                 'completed_shifts', count(s.checked_out_at),
                 'missed_shifts', count(*) FILTER (WHERE s.planned_end <= now() AND s.checked_in_at IS NULL AND s.cancelled_at IS NULL),
                 'worked_minutes', floor(coalesce(sum(extract(epoch FROM s.checked_out_at - s.checked_in_at)), 0) / 60),
-                'care_completions', (SELECT count(*) FROM care_completions WHERE user_id = u.id)
+                'care_completions', (SELECT count(*) FROM care_completions WHERE user_id = u.id),
+                'processed_requests', (SELECT count(*) FROM adoption_requests ar
+                    JOIN volunteer_shifts vs ON vs.id = ar.shift_id WHERE vs.user_id = u.id
+                    AND ar.status IN ('adopted', 'not_adopted', 'rejected')),
+                'adopted_animals', (SELECT count(*) FROM adoption_requests ar
+                    JOIN volunteer_shifts vs ON vs.id = ar.shift_id WHERE vs.user_id = u.id AND ar.status = 'adopted')
             )
         )
         FROM users u LEFT JOIN volunteer_applications v ON v.user_id = u.id
