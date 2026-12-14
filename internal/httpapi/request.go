@@ -34,6 +34,23 @@ func PathID(r *http.Request) (int64, bool) {
 	return id, err == nil && id > 0 && value == strconv.FormatInt(id, 10)
 }
 
+// ParseTime разбирает время с явным смещением с точностью PostgreSQL.
+func ParseTime(value string) (time.Time, bool) {
+	stamp, err := time.Parse(time.RFC3339, value)
+	if err != nil || stamp.Year() < 1 || stamp.UTC().Year() > 9999 {
+		return time.Time{}, false
+	}
+	// time.Parse допускает смещение +24:00 и нормализует 60 минут в следующий час.
+	// Такие значения нельзя корректно вернуть в JSON в исходном часовом поясе.
+	if !strings.HasSuffix(value, "Z") {
+		zone := value[len(value)-6:]
+		if zone[1:3] > "23" || zone[4:] > "59" {
+			return time.Time{}, false
+		}
+	}
+	return stamp.Truncate(time.Microsecond), true
+}
+
 // Answer проверяет обязательное текстовое поле анкеты.
 func Answer(fields map[string]string, name, value string) string {
 	value = strings.TrimSpace(value)

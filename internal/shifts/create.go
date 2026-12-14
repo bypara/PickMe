@@ -3,30 +3,12 @@ package shifts
 import (
 	"errors"
 	"net/http"
-	"strings"
-	"time"
 
 	"github.com/bypara/PickMe/internal/adoptions"
 	"github.com/bypara/PickMe/internal/auth"
 	"github.com/bypara/PickMe/internal/httpapi"
 	"github.com/jackc/pgx/v5"
 )
-
-func parseShiftTime(value string) (time.Time, bool) {
-	stamp, err := time.Parse(time.RFC3339, value)
-	if err != nil || stamp.Year() < 1 || stamp.UTC().Year() > 9999 {
-		return time.Time{}, false
-	}
-	// time.Parse допускает смещение +24:00 и нормализует 60 минут в следующий час.
-	// Такие значения нельзя корректно вернуть в JSON в исходном часовом поясе.
-	if !strings.HasSuffix(value, "Z") {
-		zone := value[len(value)-6:]
-		if zone[1:3] > "23" || zone[4:] > "59" {
-			return time.Time{}, false
-		}
-	}
-	return stamp.Truncate(time.Microsecond), true
-}
 
 func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 	var input struct {
@@ -37,8 +19,8 @@ func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	start, validStart := parseShiftTime(input.Start)
-	end, validEnd := parseShiftTime(input.End)
+	start, validStart := httpapi.ParseTime(input.Start)
+	end, validEnd := httpapi.ParseTime(input.End)
 	fields := make(map[string]string)
 	if !validStart {
 		fields["planned_start"] = "Укажите начало смены с часовым поясом."
