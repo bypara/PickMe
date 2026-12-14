@@ -31,21 +31,21 @@ func New(db *pgxpool.Pool, logger *slog.Logger) *Handler {
 	return &Handler{db: db, logger: logger}
 }
 
-// RegisterRoutes открывает каталог для гостей и проверяет сессию перед добавлением.
+// RegisterRoutes открывает каталог для гостей и ограничивает рабочие операции ролью волонтёра.
 func (h *Handler) RegisterRoutes(mux *http.ServeMux, accounts *auth.Handler) {
 	mux.HandleFunc("GET /api/animals", h.list)
 	mux.HandleFunc("GET /api/animals/{id}", h.get)
 	mux.HandleFunc("GET /api/animals/{id}/photo", h.getPhoto)
-	mux.Handle("POST /api/animals", accounts.Protected(h.create))
-	mux.Handle("GET /api/animals/{id}/medical-book", accounts.Protected(h.getMedicalBook))
-	mux.Handle("PUT /api/animals/{id}/medical-book/profile", accounts.Protected(h.putMedicalProfile))
-	mux.Handle("POST /api/animals/{id}/medical-book/records", accounts.Protected(h.createMedicalRecord))
+	mux.Handle("POST /api/animals", accounts.Volunteer(h.create))
+	mux.Handle("GET /api/animals/{id}/medical-book", accounts.Volunteer(h.getMedicalBook))
+	mux.Handle("PUT /api/animals/{id}/medical-book/profile", accounts.Volunteer(h.putMedicalProfile))
+	mux.Handle("POST /api/animals/{id}/medical-book/records", accounts.Volunteer(h.createMedicalRecord))
 
-	mux.Handle("GET /api/animals/{id}/care-tasks", accounts.Protected(h.listCareTasks))
-	mux.Handle("POST /api/animals/{id}/care-tasks", accounts.Protected(h.createCareTask))
-	mux.Handle("DELETE /api/care-tasks/{id}", accounts.Protected(h.deleteCareTask))
-	mux.Handle("PUT /api/care-tasks/{id}/completion", accounts.Protected(h.changeCompletion))
-	mux.Handle("DELETE /api/care-tasks/{id}/completion", accounts.Protected(h.changeCompletion))
+	mux.Handle("GET /api/animals/{id}/care-tasks", accounts.Volunteer(h.listCareTasks))
+	mux.Handle("POST /api/animals/{id}/care-tasks", accounts.Volunteer(h.createCareTask))
+	mux.Handle("DELETE /api/care-tasks/{id}", accounts.Volunteer(h.deleteCareTask))
+	mux.Handle("PUT /api/care-tasks/{id}/completion", accounts.Volunteer(h.changeCompletion))
+	mux.Handle("DELETE /api/care-tasks/{id}/completion", accounts.Volunteer(h.changeCompletion))
 }
 
 func (h *Handler) internalError(w http.ResponseWriter, operation string, err error) {

@@ -39,8 +39,8 @@ func (h *Handler) register(w http.ResponseWriter, r *http.Request) {
 		INSERT INTO users (email, password_hash, full_name)
 		VALUES ($1, $2, $3)
 		ON CONFLICT (email) DO NOTHING
-		RETURNING id, email, full_name`, input.Email, hashPassword(input.Password), input.FullName,
-	).Scan(&user.ID, &user.Email, &user.FullName)
+		RETURNING id, email, full_name, role`, input.Email, hashPassword(input.Password), input.FullName,
+	).Scan(&user.ID, &user.Email, &user.FullName, &user.Role)
 	if errors.Is(err, pgx.ErrNoRows) {
 		httpapi.WriteError(w, http.StatusConflict, "email_taken", "Этот email уже зарегистрирован.")
 		return

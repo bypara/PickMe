@@ -19,6 +19,7 @@ type account struct {
 	ID       int64  `json:"id,string"`
 	Email    string `json:"email"`
 	FullName string `json:"full_name"`
+	Role     string `json:"role"`
 }
 
 // New создаёт обработчик аккаунтов с общим пулом соединений приложения.

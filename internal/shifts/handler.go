@@ -17,14 +17,14 @@ type handler struct {
 	logger *slog.Logger
 }
 
-// RegisterRoutes закрывает расписание и все операции со сменами действующей сессией.
+// RegisterRoutes разрешает доступ к расписанию только волонтёрам.
 func RegisterRoutes(mux *http.ServeMux, accounts *auth.Handler, db *pgxpool.Pool, logger *slog.Logger) {
 	h := handler{db: db, logger: logger}
-	mux.Handle("GET /api/shifts", accounts.Protected(h.list))
-	mux.Handle("POST /api/shifts", accounts.Protected(h.create))
-	mux.Handle("DELETE /api/shifts/{id}", accounts.Protected(h.cancel))
-	mux.Handle("POST /api/shifts/{id}/check-in", accounts.Protected(h.checkIn))
-	mux.Handle("POST /api/shifts/{id}/check-out", accounts.Protected(h.checkOut))
+	mux.Handle("GET /api/shifts", accounts.Volunteer(h.list))
+	mux.Handle("POST /api/shifts", accounts.Volunteer(h.create))
+	mux.Handle("DELETE /api/shifts/{id}", accounts.Volunteer(h.cancel))
+	mux.Handle("POST /api/shifts/{id}/check-in", accounts.Volunteer(h.checkIn))
+	mux.Handle("POST /api/shifts/{id}/check-out", accounts.Volunteer(h.checkOut))
 }
 
 func (h *handler) databaseError(w http.ResponseWriter, err error) {

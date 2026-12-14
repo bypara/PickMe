@@ -35,8 +35,8 @@ func (h *Handler) login(w http.ResponseWriter, r *http.Request) {
 	var user account
 	var encodedHash string
 	err := h.db.QueryRow(r.Context(), `
-		SELECT id, email, COALESCE(full_name, ''), password_hash FROM users WHERE email = $1`, input.Email,
-	).Scan(&user.ID, &user.Email, &user.FullName, &encodedHash)
+		SELECT id, email, COALESCE(full_name, ''), role, password_hash FROM users WHERE email = $1`, input.Email,
+	).Scan(&user.ID, &user.Email, &user.FullName, &user.Role, &encodedHash)
 	unknownEmail := errors.Is(err, pgx.ErrNoRows)
 	if unknownEmail {
 		// Для неизвестного email выполняем вычисление той же стоимости, что и при проверке пароля.
@@ -111,10 +111,10 @@ func (h *Handler) WithSession(next http.Handler) http.Handler {
 
 		var user account
 		err := h.db.QueryRow(r.Context(), `
-			SELECT u.id, u.email, COALESCE(u.full_name, '')
+			SELECT u.id, u.email, COALESCE(u.full_name, ''), u.role
 			FROM sessions s JOIN users u ON u.id = s.user_id
 			WHERE s.token_hash = $1 AND s.expires_at > now()`, digest[:],
-		).Scan(&user.ID, &user.Email, &user.FullName)
+		).Scan(&user.ID, &user.Email, &user.FullName, &user.Role)
 		if errors.Is(err, pgx.ErrNoRows) {
 			next.ServeHTTP(w, r)
 			return
@@ -132,6 +132,18 @@ func (h *Handler) WithSession(next http.Handler) http.Handler {
 // Protected подключает проверку сессии и допускает только вошедших пользователей.
 func (h *Handler) Protected(next http.HandlerFunc) http.Handler {
 	return h.WithSession(RequireUser(next))
+}
+
+// Volunteer проверяет актуальную роль из БД при каждом запросе, включая старые сессии.
+func (h *Handler) Volunteer(next http.HandlerFunc) http.Handler {
+	return h.Protected(func(w http.ResponseWriter, r *http.Request) {
+		user := r.Context().Value(accountContextKey{}).(*account)
+		if user.Role != "volunteer" {
+			httpapi.WriteError(w, http.StatusForbidden, "volunteer_required", "Доступно только волонтёрам.")
+			return
+		}
+		next(w, r)
+	})
 }
 
 // RequireUser пропускает только запросы с действующей сессией. Подключайте его внутри WithSession.

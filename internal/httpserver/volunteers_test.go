@@ -51,7 +51,7 @@ func TestVolunteerAPI(t *testing.T) {
 		digest := sha256.Sum256(token)
 		var id int64
 		err := db.QueryRow(ctx, `
-            INSERT INTO users (full_name, email, password_hash) VALUES ($1, $2, 'unused') RETURNING id`,
+            INSERT INTO users (full_name, email, password_hash, role) VALUES ($1, $2, 'unused', 'volunteer') RETURNING id`,
 			name, rand.Text()+"@example.test").Scan(&id)
 		if err != nil {
 			t.Fatal(err)
