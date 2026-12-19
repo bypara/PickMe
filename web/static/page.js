@@ -1,3 +1,4 @@
+import { api } from "./api.js";
 import { session } from "./navigation.js";
 import { html, render, icon, empty, link, button } from "./ui.js";
 
@@ -7,6 +8,12 @@ const [, area, id, section] = location.pathname.split("/");
 const params = new URLSearchParams(location.search);
 let actions = {};
 let busy = false;
+let revision = 0;
+let lastMarkup;
+
+function canRefresh() {
+  return !document.hidden && !busy && notice.hidden && !document.querySelector("dialog[open]");
+}
 
 async function page(user) {
   const publicCard = area === "animals" && !section;
@@ -33,16 +40,33 @@ async function page(user) {
   }
 }
 
-async function load() {
-  notice.hidden = true;
+async function load(background = false) {
+  const request = ++revision;
+  // Ответ фонового запроса может прийти уже после действия пользователя.
+  const outdated = () => revision !== request || (background && !canRefresh());
   try {
-    const view = await page(await session);
+    const user = await session;
+    if (background) {
+      // В соседней вкладке могли сменить аккаунт или стать волонтёром.
+      const current = (await api("/api/me")).user;
+      if (outdated()) return;
+      if (current?.id !== user?.id || current?.role !== user?.role) return location.reload();
+    }
+    const view = await page(user);
+    if (outdated()) return;
     const [url,label] = view.back || ["/","К животным"];
     document.title = view.title + " — PickMe";
     actions = view.actions || {};
-    render(content, html`<a href="${url}" class="back">${icon("back",18)}${label}</a>${view.body}`);
+    const markup = html`<a href="${url}" class="back">${icon("back",18)}${label}</a>${view.body}`;
+    if (background && lastMarkup === markup.value) return;
+    lastMarkup = markup.value;
+    render(content, markup);
     view.open?.();
   } catch (error) {
+    if (outdated()) return;
+    if (error.status === 401) return location.replace("/login");
+    if (background && (!error.status || error.status >= 500)) return;
+    lastMarkup = null;
     const missing = error.status === 404;
     const message = missing && area === "animals"
       ? "Возможно, это животное уже нашло дом. Посмотрите, кто ещё ждёт встречи." : error.message;
@@ -58,7 +82,9 @@ content.addEventListener("click", async event => {
   if (!trigger || busy) return;
   const {action, id} = trigger.dataset;
   if (action === "retry") return location.reload();
+  ++revision;
   busy = true;
+  trigger.setAttribute("aria-busy","true");
   notice.hidden = true;
   try {
     const changed = await actions[action](id, trigger);
@@ -75,10 +101,24 @@ content.addEventListener("click", async event => {
     notice.hidden = false;
     notice.scrollIntoView({block:"nearest"});
   } finally {
+    trigger.removeAttribute("aria-busy");
     busy = false;
   }
 });
 
 // Удаляем защищённые данные перед сохранением страницы в истории браузера.
-window.addEventListener("pagehide", () => content.replaceChildren());
-load();
+window.addEventListener("pagehide", () => {
+  ++revision;
+  content.replaceChildren();
+});
+
+await load();
+
+// Новые визиты, отметки коллег и начало смены видны без перезагрузки страницы.
+if (["requests","inbox","schedule"].includes(area) || section === "care") {
+  function refresh() {
+    if (canRefresh()) load(true);
+  }
+  document.addEventListener("visibilitychange", refresh);
+  setInterval(refresh, 30000);
+}
