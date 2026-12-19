@@ -1,6 +1,6 @@
 import { api } from "./api.js";
 import { html, button, link, intro, info, empty, icon, initials, photo, petSummary, pill, dateLabel,
-  timeLabel, stamp, timeline, fact } from "./ui.js";
+  localDay, timeLabel, stamp, timeline, fact } from "./ui.js";
 import { dialog, field, confirmAction } from "./forms.js";
 import { active, visitForm } from "./visits.js";
 
@@ -50,7 +50,7 @@ async function mine() {
 
 export async function requests(context) {
   if (context.id) return detail(context);
-  return mine();
+  return context.area === "inbox" ? inbox(context.params) : mine();
 }
 
 function notice(item) {
@@ -91,6 +91,7 @@ async function detail({id,user}) {
   const path = "/api/adoption-requests/" + id;
   const item = await api(path);
   const animal = item.animal_status === "adopted" ? null : await api("/api/animals/"+item.animal_id);
+  // API выдаёт детали только заявителю и ответственному. Волонтёр тоже может быть заявителем.
   const staff = item.email !== user.email;
   const back = staff ? [active(item) ? "/inbox" : "/inbox?view=completed","Входящие заявки"] : ["/requests","Мои заявки"];
   const date = dateLabel(item.visit_at)+", "+timeLabel(item.visit_at);
@@ -109,12 +110,101 @@ async function detail({id,user}) {
     <section class="card pad flow visit"><h2>Время визита</h2>
       <div class="major">${icon("calendar",22)}${date}</div><p class="subtle">Ваше местное время</p>
       ${item.volunteer_name && fact("Ответственный",item.volunteer_name + (staff ? " · Вы" : ""))}
-      ${notice(item)}
-      <div class="actions">${personalActions(item)}</div>
+      ${staff ? workNotice(item) : notice(item)}
+      <div class="actions">${staff ? workActions(item) : personalActions(item)}</div>
     </section></div>`;
-  return {title,body,back,actions:{
+  return {title,body,back,actions:staff ? processing(path,item,animal) : {
     move:() => visitForm(animal,item),
     cancel:() => confirmAction("Отменить заявку?", "Встреча с животным «"+item.animal_name+"» ("+date+") будет отменена. Бронь снимется.",
       "Отменить заявку", () => api(path+"/cancel",{method:"POST"}),{danger:true,cancel:"Оставить встречу",symbol:"calendar"}),
   }};
+}
+
+const tabs = {
+  assigned:["Назначенные","Встречи, за которые вы отвечаете. Время указано в вашем часовом поясе.",
+    "Пока нет назначенных заявок","Проверьте очередь или запишитесь на смену в расписании."],
+  queue:["Очередь","Будущие встречи, для которых пока нет ответственного.",
+    "Очередь пуста","Сейчас нет встреч без ответственного."],
+  completed:["Завершённые","Итоги встреч и закрытые заявки, с которыми вы работали.",
+    "Пока нет завершённых заявок","Здесь появится история ваших встреч."],
+};
+
+async function inbox(params) {
+  const view = Object.hasOwn(tabs,params.get("view")) ? params.get("view") : "assigned";
+  const items = await api("/api/volunteer/adoption-requests?view=" + view);
+  const title = "Входящие заявки";
+  const [,subtitle,heading,hint] = tabs[view];
+  const queue = view === "queue";
+  const body = html`${intro(title,subtitle)}
+    <nav class="tabs" aria-label="Входящие заявки">
+      ${Object.entries(tabs).map(([key,[label]]) => html`<a href="?view=${key}"
+        ${key === view && html`class="chosen" aria-current="page"`}>${label}</a>`)}
+    </nav>
+    <div class="stack">
+      ${queue && info("Взять заявку можно, если ваша смена охватывает время визита. Анкета откроется после назначения.","clock")}
+      ${items.length ? list(view === "completed" ? items.reverse() : items,"inbox",queue)
+        : html`<div class="card">${empty(heading,hint)}</div>`}
+    </div>`;
+  return {title,body,actions:{
+    async claim(key) {
+      try {
+        await api("/api/adoption-requests/"+key+"/claim",{method:"POST"});
+        location.assign("/inbox/"+key);
+      } catch (error) {
+        if (error.code !== "shift_required") throw error;
+        const day = localDay(new Date(items.find(item => item.id === key).visit_at));
+        confirmAction("Нет подходящей смены","Запишитесь на смену, которая охватывает время встречи. Если смена уже началась, отметьте приход.",
+          "К расписанию",()=>"/schedule?date="+day,{cancel:"В очередь",symbol:"calendar"});
+      }
+    },
+  }};
+}
+
+function workNotice(item) {
+  switch (item.status) {
+    case "assigned":
+      return item.animal_status === "reserved"
+        ? info("Животное забронировано по другой заявке. Подтвердить вторую встречу пока нельзя.","alert","warn")
+        : info("Подтвердите встречу, чтобы забронировать животное за посетителем.","clock");
+    case "approved": return info("Бронь действует. Когда подготовите животное к встрече, сообщите о готовности посетителю.","calendar");
+    case "ready": return info("После встречи отметьте, забрал ли посетитель животное.","check");
+    case "adopted": return info("Животное передано посетителю. Карточка скрыта из каталога.","home");
+    case "cancelled": return info(item.reason || "Посетитель отменил заявку.","calendar");
+    default: return notice(item);
+  }
+}
+
+function workActions(item) {
+  switch (item.status) {
+    case "assigned": return [
+      item.animal_status === "available" && button("approve","Подтвердить встречу","check"),
+      button("reject","Отклонить заявку","","outline danger"),
+    ];
+    case "approved": return button("ready","Животное готово к встрече","check");
+    case "ready": return [button("adopted","Забрали","home"),button("stayed","Не забрали","","outline")];
+    default: return link("/inbox?view=completed","К завершённым");
+  }
+}
+
+function processing(path,item,animal) {
+  const send = async (action,body) => {
+    await api(path+"/"+action,{method:"POST",body});
+    return true;
+  };
+  return {
+    approve:() => send("approve"),
+    ready:() => send("ready"),
+    reject:() => dialog({
+      title:"Отклонить заявку",submit:"Отклонить",danger:true,
+      fields:html`${petSummary(animal)}${fact("Посетитель",item.applicant_name || item.email)}
+        ${field("reason","Причина отказа · необязательно",{optional:true,type:"textarea",limit:1000})}
+        <p class="subtle">Посетитель увидит этот текст в своей заявке.</p>`,
+      save:body => send("reject",body),
+    }),
+    adopted:() => confirmAction("Животное забрали домой?",
+      "Новый владелец — "+(item.applicant_name || item.email)+". Карточка исчезнет из каталога, остальные заявки на это животное закроются.",
+      "Подтвердить передачу",()=>send("adopted"),{symbol:"home"}),
+    stayed:() => confirmAction("Животное осталось в приюте?",
+      "Заявка закроется. Животное снова будет доступно для заявок.","Снять бронь",()=>send("not-adopted"),{symbol:"heart"}),
+  };
 }
