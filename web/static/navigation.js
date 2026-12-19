@@ -27,10 +27,9 @@ function showHeader(user) {
   render(header, html`${user && html`<button class="viewer" aria-label="Меню профиля" aria-expanded="false" aria-controls="account-menu">
       <span class="viewer-avatar">${initials(name)}</span>
       <span class="viewer-details"><strong>${name}</strong><span>${roleName(user.role)}</span></span>${icon("down",16)}
-    </button>`}
+    </button>${menu(user,staff)}`}
     <a class="brand site-brand" href="/" aria-label="PickMe — каталог животных"><span class="brand-mark"></span>PickMe</a>
-    <nav class="site-actions" aria-label="Аккаунт">${user ? (staff ? work : personal) : link("/login","Войти","","primary text-only")}</nav>
-    ${user && menu(user,staff)}`);
+    <nav class="site-actions" aria-label="Аккаунт">${user ? (staff ? work : personal) : link("/login","Войти","","primary text-only")}</nav>`);
 }
 
 function toggleMenu(open) {
