@@ -26,6 +26,8 @@ async function page(user) {
     case "care": return (await import("./care.js")).care(context);
     case "schedule": return (await import("./schedule.js")).schedule(context);
     case "medical-book": return (await import("./medical.js")).medical(context);
+    case "animals": return (await import("./animal-detail.js")).animalDetail(context);
+    case "requests": return (await import("./requests.js")).requests(context);
     default: throw new Error("Страница не найдена.");
   }
 }
