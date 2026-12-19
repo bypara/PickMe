@@ -25,6 +25,7 @@ async function page(user) {
     case "profile": return (await import("./profile.js")).profile(context);
     case "care": return (await import("./care.js")).care(context);
     case "schedule": return (await import("./schedule.js")).schedule(context);
+    case "medical-book": return (await import("./medical.js")).medical(context);
     default: throw new Error("Страница не найдена.");
   }
 }
