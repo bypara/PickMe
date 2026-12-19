@@ -80,8 +80,17 @@ export function photo(animal, cls = "") {
   const fallback = html`<span class="no-photo ${cls}" role="img" aria-label="Фото пока нет">
     <span class="brand-mark" aria-hidden="true"></span></span>`;
   if (!animal.photo_url) return fallback;
-  return html`<img class="${cls}" src="/api/animals/${animal.id}/photo" alt="${animal.name}">${html`<span hidden>${fallback}</span>`}`;
+  return html`<img data-pet-image class="${cls}" src="/api/animals/${animal.id}/photo" alt="${animal.name}">`;
 }
+
+// Фото может стать недоступно между загрузкой карточки и запросом изображения.
+document.addEventListener("error", event => {
+  const image = event.target;
+  if (!image.matches?.("img[data-pet-image]")) return;
+  const placeholder = document.createElement("template");
+  render(placeholder, photo({}, image.className));
+  image.replaceWith(placeholder.content);
+}, true);
 
 export function petSummary(animal) {
   return html`<div class="drawer-pet">${photo(animal)}<div><strong>${animal.name}</strong>
