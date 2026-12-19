@@ -17,6 +17,13 @@ function renderCatalog(animals) {
     link.href = `/animals/${encodeURIComponent(animal.id)}`;
     link.setAttribute("aria-label", animal.name);
     fillAnimal(item, animal);
+    if (animal.status === "reserved") {
+      const badge = document.createElement("span");
+      badge.className = "pill warn reservation";
+      badge.textContent = "Забронировано";
+      item.querySelector(".animal-media").append(badge);
+      link.setAttribute("aria-label", animal.name + ", забронировано");
+    }
     cards.append(item);
   }
   grid.replaceChildren(cards);
@@ -32,7 +39,13 @@ window.addEventListener("pageshow", async () => {
   try {
     renderCatalog(await api("/api/animals"));
   } catch (error) {
-    status.textContent = error.message;
+    grid.replaceChildren();
+    summary.hidden = true;
+    const retry = document.createElement("button");
+    retry.className = "button button-outline";
+    retry.textContent = "Повторить";
+    retry.onclick = () => location.reload();
+    status.replaceChildren(error.message, " ", retry);
     status.classList.remove("catalog-empty");
     status.hidden = false;
   }

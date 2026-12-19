@@ -6,32 +6,13 @@
     <title>Карточка животного — PickMe</title>
     <link rel="stylesheet" href="/static/pickme.css">
     <link rel="stylesheet" href="/static/animals.css">
+    <link rel="stylesheet" href="/static/interface.css">
     <script type="module" src="/static/navigation.js"></script>
     <script type="module" src="/static/animal-detail.js"></script>
   </head>
   <body>
     <div class="site-frame">
-      <header class="site-header">
-        <div class="viewer" data-user-profile hidden>
-          <span class="viewer-avatar" data-user-initials aria-hidden="true"></span>
-          <div class="viewer-details">
-            <strong data-user-name></strong>
-            <span>Волонтёр</span>
-          </div>
-        </div>
-        <a class="brand site-brand" href="/" aria-label="PickMe — каталог животных">
-          <span class="brand-mark" aria-hidden="true"></span>PickMe
-        </a>
-        <nav class="site-actions" aria-label="Аккаунт">
-          <a class="button button-primary" href="/login" data-login-link>Войти</a>
-          <a class="button button-primary add-animal-button" href="/animals/new" aria-label="Добавить животное" data-add-animal hidden>
-            <span class="add-icon" aria-hidden="true">+</span><span class="add-button-label">Добавить животное</span>
-          </a>
-          <button class="button button-outline signout-button" type="button" aria-label="Выйти" data-logout hidden>
-            <span class="signout-icon" aria-hidden="true">→</span>
-          </button>
-        </nav>
-      </header>
+      <header class="site-header"></header>
       <main class="catalog-shell">
         <a class="catalog-back" href="/"><span aria-hidden="true">←</span> К животным</a>
         <p class="form-error" data-navigation-error role="alert" hidden></p>

@@ -7,33 +7,14 @@
     <link rel="stylesheet" href="/static/pickme.css">
     <link rel="stylesheet" href="/static/animals.css">
     <link rel="stylesheet" href="/static/add-animal.css">
+    <link rel="stylesheet" href="/static/interface.css">
     <script type="module" src="/static/navigation.js"></script>
     <script type="module" src="/static/catalog.js"></script>
     <script type="module" src="/static/add-animal.js"></script>
   </head>
   <body>
     <div class="site-frame">
-      <header class="site-header">
-        <div class="viewer" data-user-profile hidden>
-          <span class="viewer-avatar" data-user-initials aria-hidden="true"></span>
-          <div class="viewer-details">
-            <strong data-user-name></strong>
-            <span>Волонтёр</span>
-          </div>
-        </div>
-        <a class="brand site-brand" href="/" aria-label="PickMe — каталог животных">
-          <span class="brand-mark" aria-hidden="true"></span>PickMe
-        </a>
-        <nav class="site-actions" aria-label="Аккаунт">
-          <a class="button button-primary" href="/login" data-login-link>Войти</a>
-          <a class="button button-primary add-animal-button" href="/animals/new" aria-label="Добавить животное" data-add-animal hidden>
-            <span class="add-icon" aria-hidden="true">+</span><span class="add-button-label">Добавить животное</span>
-          </a>
-          <button class="button button-outline signout-button" type="button" aria-label="Выйти" data-logout hidden>
-            <span class="signout-icon" aria-hidden="true">→</span>
-          </button>
-        </nav>
-      </header>
+      <header class="site-header"></header>
       <main class="catalog-shell">
         <p class="catalog-eyebrow">С заботой о каждом</p>
         <h1>Животные</h1>
@@ -98,7 +79,7 @@
                 aria-label="Выбрать фото" aria-describedby="animal-photo-hint animal-photo-error">
               <span class="picture-icon" aria-hidden="true"></span>
               <strong data-photo-name>Выбрать файл</strong>
-              <span id="animal-photo-hint">JPEG или PNG до 5 МиБ</span>
+              <span id="animal-photo-hint">JPEG или PNG до 5 МиБ и 16 Мп</span>
             </label>
             <p id="animal-photo-error" class="drawer-field-error" data-error-for="photo" hidden></p>
           </div>

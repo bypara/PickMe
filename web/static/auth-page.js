@@ -1,6 +1,15 @@
 import { api } from "./api.js";
 import { showFieldErrors } from "./form-errors.js";
 
+// После входа возвращаем к животному, с которого пользователь начал оформление.
+const next = new URLSearchParams(location.search).get("next");
+const target = /^\/animals\/[1-9][0-9]*$/.test(next) ? next : "/";
+const suffix = target === "/" ? "" : "&next=" + encodeURIComponent(target);
+if (suffix) {
+  const alternate = document.querySelector('a[href="/register"], a[href="/login"]');
+  if (alternate) alternate.href += "?next=" + encodeURIComponent(target);
+}
+
 const form = document.querySelector("[data-auth-form]");
 const mode = form.dataset.authForm;
 const submit = form.querySelector('[type="submit"]');
@@ -39,10 +48,10 @@ form.addEventListener("submit", async (event) => {
   submit.disabled = true;
   try {
     await api(`/api/${mode}`, { method: "POST", body });
-    location.replace(mode === "register" ? "/login?registered=1" : "/");
+    location.replace(mode === "register" ? "/login?registered=1" + suffix : target);
   } catch (error) {
     if (error.code === "already_authenticated") {
-      location.replace("/");
+      location.replace(target);
       return;
     }
     if (error.code === "email_taken") {
@@ -60,7 +69,7 @@ form.addEventListener("submit", async (event) => {
 // pageshow срабатывает и при возврате браузера к странице из истории.
 window.addEventListener("pageshow", async () => {
   try {
-    if ((await api("/api/me")).user) location.replace("/");
+    if ((await api("/api/me")).user) location.replace(target);
   } catch {
     // Форма покажет ошибку запроса при отправке, даже если фоновая проверка сессии недоступна.
   }

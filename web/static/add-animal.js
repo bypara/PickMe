@@ -1,3 +1,4 @@
+import { session } from "./navigation.js";
 import { api } from "./api.js";
 import { showFieldErrors } from "./form-errors.js";
 
@@ -13,9 +14,13 @@ const maxPhotoSize = 5 * 1024 * 1024;
 window.addEventListener("pageshow", async () => {
   if (location.pathname !== "/animals/new") return;
   try {
-    const { user } = await api("/api/me");
+    const user = await session;
     if (!user) {
       location.replace("/login");
+      return;
+    }
+    if (user.role !== "volunteer") {
+      location.replace("/profile?restricted=1");
       return;
     }
     if (!dialog.open) dialog.showModal();

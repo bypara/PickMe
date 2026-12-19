@@ -10,7 +10,7 @@ export class APIError extends Error {
 
 // Для FormData браузер сам задаёт Content-Type и границу частей.
 export async function api(path, { method = "GET", body } = {}) {
-  const headers = { Accept: "application/json" };
+  const headers = { Accept: "application/json", "X-Time-Zone": Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC" };
   let requestBody = body;
   if (body !== undefined && !(body instanceof FormData)) {
     headers["Content-Type"] = "application/json";
