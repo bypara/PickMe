@@ -575,3 +575,22 @@ dialog::backdrop { background: rgb(32 62 61 / 48%); }
   .animal-drawer { height: 100dvh; }
   .drawer-field :is(textarea, select), .drawer-field input:not([type="file"]) { font-size: 16px; }
 }
+
+.icon-only span { display: none; }
+.day { text-align: center; }
+.box { cursor: pointer; }
+.box:disabled { cursor: default; }
+.box:not(:disabled):hover { border-color: var(--focus); }
+.trash:hover { color: var(--error); }
+input[type="checkbox"] { accent-color: var(--focus); width: 18px; height: 18px; }
+.mine { flex-shrink: 0; }
+.shift .person { flex-wrap: wrap; }
+.shift-time { line-height: 1.4; }
+@media (max-width: 600px) {
+  .shift-time { font-size: 14px; }
+  .week-nav strong { text-align: center; }
+  .heading .header-left { flex-wrap: wrap; }
+  .heading .button { flex: none; }
+  .shift-title h2 { font-size: 23px; }
+  .card .empty h2 { font-size: 23px; }
+}
