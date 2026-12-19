@@ -544,3 +544,34 @@ main *, .viewer { min-width: 0; }
   .week-nav strong { font-size: 12px; }
   .tabs { font-size: 12px; }
 }
+
+body:has(dialog[open]) { overflow: hidden; }
+dialog::backdrop { background: rgb(32 62 61 / 48%); }
+.dialog .button { white-space: normal; }
+.drawer-fields { display: flex; flex-direction: column; padding-bottom: 30px; }
+.drawer-fields > * { flex: none; }
+.drawer-field :is(textarea, select), .drawer-field input:not([type="file"]) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  min-height: 46px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  font: inherit;
+  line-height: 1.45;
+}
+.drawer-field textarea { resize: vertical; min-height: 96px; }
+.drawer-field :is(input, select, textarea)[aria-invalid="true"] { border-color: var(--error); }
+.drawer-actions { padding-bottom: max(20px, env(safe-area-inset-bottom)); }
+.drawer-actions .button { white-space: normal; }
+.drawer-actions .button:disabled { cursor: wait; }
+.time-fields { grid-template-columns: repeat(2, minmax(0,1fr)); align-items: start; }
+.fact p, .record p { white-space: pre-line; }
+[data-action-error] { margin-bottom: 16px; }
+@media (max-width: 600px) {
+  .animal-drawer { height: 100dvh; }
+  .drawer-field :is(textarea, select), .drawer-field input:not([type="file"]) { font-size: 16px; }
+}
