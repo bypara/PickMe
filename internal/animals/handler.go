@@ -20,6 +20,7 @@ type Handler struct {
 type animal struct {
 	ID            int64     `json:"id,string"`
 	Name          string    `json:"name"`
+	Status        string    `json:"status"`
 	FoundLocation string    `json:"found_location"`
 	Breed         string    `json:"breed"`
 	CreatedAt     time.Time `json:"created_at"`
@@ -31,20 +32,22 @@ func New(db *pgxpool.Pool, logger *slog.Logger) *Handler {
 	return &Handler{db: db, logger: logger}
 }
 
-// RegisterRoutes открывает каталог для гостей и проверяет сессию перед добавлением.
+// RegisterRoutes открывает каталог для гостей и ограничивает рабочие операции ролью волонтёра.
 func (h *Handler) RegisterRoutes(mux *http.ServeMux, accounts *auth.Handler) {
-    mux.HandleFunc("GET /api/animals", h.list)
-    mux.HandleFunc("GET /api/animals/{id}", h.get)
-    mux.HandleFunc("GET /api/animals/{id}/photo", h.getPhoto)
-    mux.Handle("POST /api/animals", accounts.WithSession(auth.RequireUser(http.HandlerFunc(h.create))))
-    mux.Handle("GET /api/animals/{id}/medical-book",
-        accounts.WithSession(auth.RequireUser(http.HandlerFunc(h.getMedicalBook))))
-    mux.Handle("PUT /api/animals/{id}/medical-book/profile",
-        accounts.WithSession(auth.RequireUser(http.HandlerFunc(h.putMedicalProfile))))
-    mux.Handle("POST /api/animals/{id}/medical-book/records",
-        accounts.WithSession(auth.RequireUser(http.HandlerFunc(h.createMedicalRecord))))
-}
+	mux.HandleFunc("GET /api/animals", h.list)
+	mux.HandleFunc("GET /api/animals/{id}", h.get)
+	mux.HandleFunc("GET /api/animals/{id}/photo", h.getPhoto)
+	mux.Handle("POST /api/animals", accounts.Volunteer(h.create))
+	mux.Handle("GET /api/animals/{id}/medical-book", accounts.Volunteer(h.getMedicalBook))
+	mux.Handle("PUT /api/animals/{id}/medical-book/profile", accounts.Volunteer(h.putMedicalProfile))
+	mux.Handle("POST /api/animals/{id}/medical-book/records", accounts.Volunteer(h.createMedicalRecord))
 
+	mux.Handle("GET /api/animals/{id}/care-tasks", accounts.Volunteer(h.listCareTasks))
+	mux.Handle("POST /api/animals/{id}/care-tasks", accounts.Volunteer(h.createCareTask))
+	mux.Handle("DELETE /api/care-tasks/{id}", accounts.Volunteer(h.deleteCareTask))
+	mux.Handle("PUT /api/care-tasks/{id}/completion", accounts.Volunteer(h.changeCompletion))
+	mux.Handle("DELETE /api/care-tasks/{id}/completion", accounts.Volunteer(h.changeCompletion))
+}
 
 func (h *Handler) internalError(w http.ResponseWriter, operation string, err error) {
 	h.logger.Error("animal request failed", "operation", operation, "error", err)
@@ -52,9 +55,7 @@ func (h *Handler) internalError(w http.ResponseWriter, operation string, err err
 }
 
 func readAnimalID(r *http.Request) (int64, bool) {
-	value := r.PathValue("id")
-	id, err := strconv.ParseInt(value, 10, 64)
-	return id, err == nil && id > 0 && value == strconv.FormatInt(id, 10)
+	return httpapi.PathID(r)
 }
 
 func photoURL(id int64) *string {

@@ -57,9 +57,9 @@ func (h *Handler) create(w http.ResponseWriter, r *http.Request) {
 	err = pgx.BeginFunc(ctx, h.db, func(tx pgx.Tx) error {
 		err := tx.QueryRow(ctx, `
 			INSERT INTO animals (name, found_location, breed, created_by)
-			VALUES ($1, $2, $3, $4) RETURNING id, created_at`,
+			VALUES ($1, $2, $3, $4) RETURNING id, created_at, status`,
 			item.Name, item.FoundLocation, item.Breed, createdBy,
-		).Scan(&item.ID, &item.CreatedAt)
+		).Scan(&item.ID, &item.CreatedAt, &item.Status)
 		if err != nil || photo == nil {
 			return err
 		}

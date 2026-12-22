@@ -1,10 +1,7 @@
 package animals
 
 import (
-    "bytes"
-    "encoding/json"
     "errors"
-    "io"
     "net/http"
     "regexp"
     "strings"
@@ -48,7 +45,7 @@ func (h *Handler) putMedicalProfile(w http.ResponseWriter, r *http.Request) {
         return
     }
     var input medicalProfileInput
-    if !readMedicalJSON(w, r, &input) {
+    if !httpapi.ReadJSON(w, r, &input) {
         return
     }
     if fields := input.validate(); len(fields) > 0 {
@@ -94,7 +91,7 @@ func (h *Handler) createMedicalRecord(w http.ResponseWriter, r *http.Request) {
         return
     }
     var input medicalRecordInput
-    if !readMedicalJSON(w, r, &input) {
+    if !httpapi.ReadJSON(w, r, &input) {
         return
     }
     if fields := input.validate(); len(fields) > 0 {
@@ -121,31 +118,6 @@ func (h *Handler) createMedicalRecord(w http.ResponseWriter, r *http.Request) {
     default:
         httpapi.WriteJSON(w, http.StatusCreated, record)
     }
-}
-
-func readMedicalJSON(w http.ResponseWriter, r *http.Request, input any) bool {
-    body := http.MaxBytesReader(w, r.Body, 16*1024)
-    decoder := json.NewDecoder(body)
-    var payload json.RawMessage
-    err := decoder.Decode(&payload)
-    if err == nil {
-        var extra json.RawMessage
-        err = decoder.Decode(&extra)
-        if errors.Is(err, io.EOF) && payload[0] == '{' {
-            object := json.NewDecoder(bytes.NewReader(payload))
-            object.DisallowUnknownFields()
-            if object.Decode(input) == nil {
-                return true
-            }
-        }
-    }
-    var limit *http.MaxBytesError
-    if errors.As(err, &limit) {
-        httpapi.WriteError(w, http.StatusRequestEntityTooLarge, "payload_too_large", "Размер запроса превышает 16 КиБ.")
-    } else {
-        httpapi.WriteError(w, http.StatusBadRequest, "invalid_body", "Отправьте один JSON-объект с известными полями.")
-    }
-    return false
 }
 
 func (p *medicalProfileInput) validate() map[string]string {
